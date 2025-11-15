@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Generator</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: consolas;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #111;
+            color: #fff;
+            padding: 10px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 350px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .qr-section {
+            margin-bottom: 20px;
+        }
+        
+        .scan {
+            position: relative;
+            display: flex;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        .scan .qrcode {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            background: url(QR_Code01.png);
+            background-size: 200px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .scan .qrcode::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            overflow: hidden;
+            background: url(QR_Code02.png);
+            background-size: 200px;
+            animation: animate 4s ease-in-out infinite;
+        }
+        
+        @keyframes animate {
+            0%,100% {
+                height: 20px;
+            }
+            50% {
+                height: calc(100% - 20px);
+            }
+        }
+        
+        .scan .qrcode::after {
+            content: '';
+            position: absolute;
+            inset: 20px;
+            width: calc(100% - 40px);
+            height: 2px;
+            background: #35fd5c;
+            filter: drop-shadow(0 0 20px #35fd5c) drop-shadow(0 0 60px #35fd5c);
+            animation: animateLine 4s ease-in-out infinite;
+        }
+        
+        @keyframes animateLine {
+            0% {
+                top: 20px;
+            }
+            50% {
+                top: calc(100% - 20px);
+            }
+        }
+        
+        .border {
+            position: absolute;
+            inset: 0;
+            background: url(border.png);
+            background-size: 200px;
+            background-repeat: no-repeat;
+            animation: animateText 0.5s linear infinite;
+        }
+        
+        .scan h3 {
+            text-transform: uppercase;
+            font-size: 1em;
+            margin-top: 10px;
+            color: #fff;
+            letter-spacing: 2px;
+            filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 20px #fff);
+        }
+        
+        .scan h3.animated {
+            animation: animateText 0.5s steps(1) infinite;
+        }
+        
+        @keyframes animateText {
+            0%,100% {
+                opacity: 0;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+        
+        .generated-qr {
+            width: 200px;
+            height: 200px;
+            background: #fff;
+            border-radius: 10px;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+        
+        .generated-qr canvas {
+            border-radius: 5px;
+        }
+        
+        .download-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #35fd5c;
+            color: #111;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            border: none;
+        }
+        
+        .download-btn:hover {
+            background: #2ae04c;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(53, 253, 92, 0.4);
+        }
+        
+        .form-section {
+            margin-top: 15px;
+        }
+        
+        .platform-selector {
+            margin-bottom: 15px;
+            position: relative;
+        }
+        
+        .platform-selector label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #ddd;
+        }
+        
+        .selected-platform {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+        
+        .selected-platform:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .selected-platform i {
+            margin-right: 8px;
+            font-size: 16px;
+        }
+        
+        .platforms-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background: rgba(30, 30, 30, 0.95);
+            border-radius: 8px;
+            margin-top: 5px;
+            overflow: hidden;
+            z-index: 10;
+            display: none;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .platform-option {
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+        
+        .platform-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .platform-option i {
+            margin-right: 8px;
+            font-size: 16px;
+        }
+        
+        .platform-option.active {
+            background: rgba(53, 253, 92, 0.1);
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #ddd;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #35fd5c;
+            box-shadow: 0 0 0 2px rgba(53, 253, 92, 0.2);
+        }
+        
+        .input-group input::placeholder {
+            color: #888;
+        }
+        
+        .remember {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .remember input {
+            margin-right: 8px;
+            width: 16px;
+            height: 16px;
+        }
+        
+        .remember label {
+            font-size: 12px;
+            color: #ddd;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background: #35fd5c;
+            border: none;
+            border-radius: 8px;
+            color: #111;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            background: #2ae04c;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(53, 253, 92, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- QR kod qismi tepada -->
+        <div class="qr-section">
+            <div class="scan">
+                <div class="qrcode" id="scan-qr">
+                    <div class="border"></div>
+                </div>
+                <div class="generated-qr" id="generated-qr"></div>
+                <h3 id="qr-status" class="animated">QR kod kutilmoqda...</h3>
+            </div>
+            <div style="text-align: center;">
+                <button class="download-btn hidden" id="download-btn">QR kodni yuklab olish</button>
+            </div>
+        </div>
+        
+        <!-- Form qismi pastda -->
+        <div class="form-section">
+            <div class="platform-selector">
+                <label>Platformani tanlang</label>
+                <div class="selected-platform" id="selected-platform">
+                    <i class="fab fa-telegram"></i>
+                    <span>Telegram</span>
+                </div>
+                <div class="platforms-dropdown" id="platforms-dropdown">
+                    <div class="platform-option active" data-platform="telegram">
+                        <i class="fab fa-telegram"></i>
+                        <span>Telegram</span>
+                    </div>
+                    <div class="platform-option" data-platform="instagram">
+                        <i class="fab fa-instagram"></i>
+                        <span>Instagram</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label for="username" id="username-label">Telegram username</label>
+                <input type="text" id="username" placeholder="username">
+            </div>
+            
+            <div class="remember">
+                <input type="checkbox" id="remember">
+                <label for="remember">Eslab qolish</label>
+            </div>
+            
+            <button class="btn" id="generate-btn">QR kod yaratish</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const selectedPlatform = document.getElementById('selected-platform');
+            const platformsDropdown = document.getElementById('platforms-dropdown');
+            const platformOptions = document.querySelectorAll('.platform-option');
+            const usernameInput = document.getElementById('username');
+            const usernameLabel = document.getElementById('username-label');
+            const generateBtn = document.getElementById('generate-btn');
+            const qrStatus = document.getElementById('qr-status');
+            const downloadBtn = document.getElementById('download-btn');
+            const generatedQr = document.getElementById('generated-qr');
+            const scanQr = document.getElementById('scan-qr');
+            
+            let currentPlatform = 'telegram';
+            let currentQRCode = null;
+            let animationStopped = false;
+            
+            // Platformani tanlash dropdown
+            selectedPlatform.addEventListener('click', function() {
+                platformsDropdown.style.display = platformsDropdown.style.display === 'block' ? 'none' : 'block';
+            });
+            
+            // Platforma variantlarini tanlash
+            platformOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    const platform = this.getAttribute('data-platform');
+                    
+                    // Faqat bitta platforma tanlanishi
+                    platformOptions.forEach(opt => opt.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Tanlangan platformani yangilash
+                    currentPlatform = platform;
+                    
+                    if (platform === 'telegram') {
+                        selectedPlatform.innerHTML = '<i class="fab fa-telegram"></i><span>Telegram</span>';
+                        usernameLabel.textContent = 'Telegram username';
+                        usernameInput.placeholder = 'username';
+                    } else {
+                        selectedPlatform.innerHTML = '<i class="fab fa-instagram"></i><span>Instagram</span>';
+                        usernameLabel.textContent = 'Instagram username';
+                        usernameInput.placeholder = 'username';
+                    }
+                    
+                    // Platforma o'zgarganda animatsiyani qayta ko'rsatish
+                    resetToAnimation();
+                    
+                    // Dropdown yopish
+                    platformsDropdown.style.display = 'none';
+                });
+            });
+            
+            // Tashqariga bosilganda dropdown yopish
+            document.addEventListener('click', function(e) {
+                if (!selectedPlatform.contains(e.target) && !platformsDropdown.contains(e.target)) {
+                    platformsDropdown.style.display = 'none';
+                }
+            });
+            
+            // QR kod yaratish
+            generateBtn.addEventListener('click', function() {
+                const username = usernameInput.value.trim();
+                
+                if (!username) {
+                    alert('Iltimos, username kiriting!');
+                    return;
+                }
+                
+                // QR kodni yaratish
+                generateQRCode(username);
+            });
+            
+            function resetToAnimation() {
+                // Animatsiyani qayta ko'rsatish
+                scanQr.style.display = 'block';
+                generatedQr.style.display = 'none';
+                generatedQr.innerHTML = '';
+                downloadBtn.classList.add('hidden');
+                qrStatus.textContent = 'QR kod kutilmoqda...';
+                qrStatus.classList.add('animated');
+                currentQRCode = null;
+                animationStopped = false;
+            }
+            
+            function generateQRCode(username) {
+                // QR kod URL manzilini yaratish
+                let qrUrl;
+                if (currentPlatform === 'telegram') {
+                    qrUrl = `https://t.me/${username}`;
+                } else {
+                    qrUrl = `https://instagram.com/${username}`;
+                }
+                
+                // QR kodni yuklash animatsiyasini ko'rsatish
+                qrStatus.textContent = 'QR kod tayyorlanmoqda...';
+                downloadBtn.classList.add('hidden');
+                
+                // Oldingi QR kodni tozalash
+                if (currentQRCode) {
+                    currentQRCode.clear();
+                    generatedQr.innerHTML = '';
+                }
+                
+                // Yangi QR kod yaratish
+                setTimeout(function() {
+                    currentQRCode = new QRCode(generatedQr, {
+                        text: qrUrl,
+                        width: 180,
+                        height: 180,
+                        colorDark: "#000000",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+                    
+                    // Animatsiyani yashirish va QR kodni ko'rsatish
+                    setTimeout(function() {
+                        scanQr.style.display = 'none';
+                        generatedQr.style.display = 'flex';
+                        qrStatus.textContent = 'QR kod tayyor!';
+                        downloadBtn.classList.remove('hidden');
+                        
+                        // Animatsiyani to'xtatish
+                        setTimeout(function() {
+                            qrStatus.classList.remove('animated');
+                            animationStopped = true;
+                        }, 2500); // 5 marta yonib o'chgandan keyin (0.5s * 5 = 2.5s)
+                        
+                    }, 1000);
+                    
+                }, 1500);
+            }
+            
+            // Yuklab olish funksiyasi
+            downloadBtn.addEventListener('click', function() {
+                const canvas = generatedQr.querySelector('canvas');
+                if (canvas) {
+                    // To'g'ridan-to'g'ri yuklab olish
+                    const link = document.createElement('a');
+                    link.download = 'qrcode.png';
+                    link.href = canvas.toDataURL('image/png');
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
+            });
+        });
+
+
+// Service Worker ulash
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js")
+    .then(() => console.log("SW registered"));
+}
+
+// Install prompt
+let deferredPrompt;
+const installBtn = document.createElement("button");
+
+installBtn.textContent = "Install App";
+installBtn.style.position = "fixed";
+installBtn.style.bottom = "20px";
+installBtn.style.right = "20px";
+installBtn.style.padding = "10px 20px";
+installBtn.style.background = "#1e90ff";
+installBtn.style.color = "white";
+installBtn.style.border = "none";
+installBtn.style.borderRadius = "10px";
+installBtn.style.display = "none";
+document.body.appendChild(installBtn);
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.style.display = "block";
+});
+
+installBtn.addEventListener("click", () => {
+  installBtn.style.display = "none";
+  deferredPrompt.prompt();
+});
+
+function notifyUser() {
+  Notification.requestPermission().then((perm) => {
+    if (perm === "granted") {
+      navigator.serviceWorker.ready.then((reg) => {
+        reg.showNotification("QR Scanner", {
+          body: "Ilova ishga tayyor!",
+          icon: "QR_Code01.png"
+        });
+      });
+    }
+  });
+}
+
+window.onload = () => {
+  notifyUser();
+};
+ </script>
+</body>
+</html>
